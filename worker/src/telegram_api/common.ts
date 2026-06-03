@@ -1,8 +1,8 @@
 import { Context } from "hono";
 import { Jwt } from "hono/utils/jwt";
 import { CONSTANTS } from "../constants";
-import { getBooleanValue, getIntValue, getJsonSetting } from "../utils";
-import { deleteAddressWithData, newAddress, generateRandomName } from "../common";
+import { getBooleanValue, getIntValue } from "../utils";
+import { deleteAddressWithData, newAddress, generateRandomName, checkNameBlockList } from "../common";
 import { LocaleMessages } from "../i18n/type";
 
 export const tgUserNewAddress = async (
@@ -32,11 +32,7 @@ export const tgUserNewAddress = async (
     const finalName = (!name || disableCustomAddressName) ? generateRandomName(c) : name;
 
     // check name block list
-    const value = await getJsonSetting(c, CONSTANTS.ADDRESS_BLOCK_LIST_KEY);
-    const blockList = (value || []) as string[];
-    if (blockList.some((item) => finalName.includes(item))) {
-        throw Error(`Name[${finalName}]is blocked`);
-    }
+    await checkNameBlockList(c, finalName);
 
     const res = await newAddress(c, {
         name: finalName,

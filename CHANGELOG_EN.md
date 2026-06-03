@@ -23,6 +23,12 @@
 
 ### Improvements
 
+- refactor: |Worker| Extract `parseEnvArray` / `parseEnvStringList` shared utilities to unify duplicated JSON array parsing in `getDomains`, `getUserRoles`, `getAnotherWorkerList`, `getPasswords`, `getAdminPasswords`, `getEnvStringList`
+- refactor: |Worker| Extract `testWebhookWithMail` shared helper to eliminate duplicated webhook-test logic between `admin_api/mail_webhook_settings` and `mails_api/webhook_settings`
+- refactor: |Worker| Extract `parsePagination` / `validatePagination` / `executeListQuery` internal helpers to deduplicate pagination validation and query execution shared by `handleListQuery` and `handleMailListQuery`
+- refactor: |Worker| Reuse `checkNameBlockList` from `common` in `mails_api/index` and `telegram_api/common`, removing inline name-blocklist-check duplication
+- refactor: |Worker| Extract local `sanitizeStringList` helper in `ip_blacklist_settings` to deduplicate repeated trim-and-filter logic
+
 ## v1.6.0(main)
 
 ### Features

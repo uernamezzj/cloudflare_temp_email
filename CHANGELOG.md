@@ -23,6 +23,12 @@
 
 ### Improvements
 
+- refactor: |Worker| 提取 `parseEnvArray` / `parseEnvStringList` 共享工具函数，统一 `getDomains`、`getUserRoles`、`getAnotherWorkerList`、`getPasswords`、`getAdminPasswords`、`getEnvStringList` 中重复的 JSON 数组解析逻辑
+- refactor: |Worker| 提取 `testWebhookWithMail` 共享函数，消除 `admin_api/mail_webhook_settings` 与 `mails_api/webhook_settings` 中重复的 webhook 测试逻辑
+- refactor: |Worker| 提取 `parsePagination` / `validatePagination` / `executeListQuery` 内部函数，消除 `handleListQuery` 与 `handleMailListQuery` 之间的重复分页验证与查询逻辑
+- refactor: |Worker| 在 `mails_api/index` 与 `telegram_api/common` 中复用 `checkNameBlockList`，消除内联的名称黑名单检查重复代码
+- refactor: |Worker| 提取 `sanitizeStringList` 局部工具函数，消除 `ip_blacklist_settings` 中重复的字符串列表清洗逻辑
+
 ## v1.6.0(main)
 
 ### Features
