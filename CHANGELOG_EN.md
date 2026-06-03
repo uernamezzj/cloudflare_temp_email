@@ -23,6 +23,8 @@
 
 ### Improvements
 
+- test: |Worker/Frontend| Add unit tests for least-covered modules: utils, common, models, i18n, gzip, send_mail_limit_utils, frontend utils; add vitest test script to Worker
+
 ## v1.6.0(main)
 
 ### Features

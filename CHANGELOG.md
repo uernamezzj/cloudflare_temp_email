@@ -23,6 +23,8 @@
 
 ### Improvements
 
+- test: |Worker/Frontend| 为覆盖率最低的模块添加单元测试：utils、common、models、i18n、gzip、send_mail_limit_utils、frontend utils；Worker 新增 vitest 测试脚本
+
 ## v1.6.0(main)
 
 ### Features
