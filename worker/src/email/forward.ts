@@ -56,13 +56,18 @@ async function forwardToGlobalAddresses(
     message: ForwardableEmailMessage,
     env: Bindings
 ): Promise<void> {
-    try {
-        const forwardAddressList = getEnvStringList(env.FORWARD_ADDRESS_LIST);
-        for (const forwardAddress of forwardAddressList) {
+    const forwardAddressList = getEnvStringList(env.FORWARD_ADDRESS_LIST);
+    const errors: Error[] = [];
+    for (const forwardAddress of forwardAddressList) {
+        try {
             await message.forward(forwardAddress);
+        } catch (error) {
+            console.error(`forward email to ${forwardAddress} error:`, error);
+            errors.push(error as Error);
         }
-    } catch (error) {
-        console.error("forward email error", error);
+    }
+    if (errors.length > 0) {
+        throw new Error(`Failed to forward to ${errors.length} address(es): ${errors.map(e => e.message).join('; ')}`);
     }
 }
 
@@ -73,47 +78,57 @@ async function forwardByRules(
     message: ForwardableEmailMessage,
     env: Bindings
 ): Promise<void> {
-    try {
-        // 获取环境变量配置
-        const subdomainForwardAddressList = getJsonObjectValue<SubdomainForwardAddressList[]>(
-            env.SUBDOMAIN_FORWARD_ADDRESS_LIST
-        ) || [];
+    // 获取环境变量配置
+    const subdomainForwardAddressList = getJsonObjectValue<SubdomainForwardAddressList[]>(
+        env.SUBDOMAIN_FORWARD_ADDRESS_LIST
+    ) || [];
 
-        // 获取数据库配置
-        const emailRuleSettings = await getJsonSetting<EmailRuleSettings>(
-            { env: env } as Context<HonoCustomType>,
-            CONSTANTS.EMAIL_RULE_SETTINGS_KEY
-        );
+    // 获取数据库配置
+    const emailRuleSettings = await getJsonSetting<EmailRuleSettings>(
+        { env: env } as Context<HonoCustomType>,
+        CONSTANTS.EMAIL_RULE_SETTINGS_KEY
+    );
 
-        // 合并两个配置，env 里的配置优先级更高
-        const allRules = [
-            ...(subdomainForwardAddressList || []),
-            ...(emailRuleSettings?.emailForwardingList || []),
-        ];
+    // 合并两个配置，env 里的配置优先级更高
+    const allRules = [
+        ...(subdomainForwardAddressList || []),
+        ...(emailRuleSettings?.emailForwardingList || []),
+    ];
 
-        for (const rule of allRules) {
-            // 检查来源地址是否匹配正则
-            if (!matchSourcePatterns(message.from, rule.sourcePatterns, rule.sourceMatchMode)) {
-                continue;
-            }
+    const errors: Error[] = [];
+    for (const rule of allRules) {
+        // 检查来源地址是否匹配正则
+        if (!matchSourcePatterns(message.from, rule.sourcePatterns, rule.sourceMatchMode)) {
+            continue;
+        }
 
-            // 检查目标地址是否匹配域名，并转发
-            // 保持原始逻辑：每个匹配的 domain 都会触发一次转发
-            if (rule.domains && rule.domains.length > 0) {
-                for (const domain of rule.domains) {
-                    if (message.to.endsWith(domain) && rule.forward) {
+        // 检查目标地址是否匹配域名，并转发
+        // 保持原始逻辑：每个匹配的 domain 都会触发一次转发
+        if (rule.domains && rule.domains.length > 0) {
+            for (const domain of rule.domains) {
+                if (message.to.endsWith(domain) && rule.forward) {
+                    try {
                         await message.forward(rule.forward);
+                    } catch (error) {
+                        console.error(`forward by rule to ${rule.forward} error:`, error);
+                        errors.push(error as Error);
                     }
                 }
-            } else {
-                // 域名为空，转发所有邮件
-                if (rule.forward) {
+            }
+        } else {
+            // 域名为空，转发所有邮件
+            if (rule.forward) {
+                try {
                     await message.forward(rule.forward);
+                } catch (error) {
+                    console.error(`forward by rule to ${rule.forward} error:`, error);
+                    errors.push(error as Error);
                 }
             }
         }
-    } catch (error) {
-        console.error("forward by rules error", error);
+    }
+    if (errors.length > 0) {
+        throw new Error(`Rule-based forwarding failed for ${errors.length} rule(s): ${errors.map(e => e.message).join('; ')}`);
     }
 }
 

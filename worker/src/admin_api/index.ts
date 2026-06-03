@@ -361,8 +361,8 @@ api.get('/admin/account_settings', async (c) => {
             sendMailLimitConfig,
         })
     } catch (error) {
-        console.error(error);
-        return c.json({})
+        console.error("Failed to fetch account settings:", error);
+        return c.text(`Failed to fetch account settings: ${(error as Error).message}`, 500)
     }
 })
 

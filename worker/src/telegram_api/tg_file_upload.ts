@@ -45,5 +45,6 @@ export async function sendTelegramAttachments(
         }
     } catch (e) {
         console.error("Failed to send telegram attachments:", e);
+        throw e;
     }
 }

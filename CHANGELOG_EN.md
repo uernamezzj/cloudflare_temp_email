@@ -23,6 +23,8 @@
 
 ### Improvements
 
+- fix: |Worker| Improve error handling across multiple modules: fix admin auth token verification silently falling through to password auth on failure; properly reject emails when save fails; fix user email regex validation silently allowing invalid emails on regex parse error; fix address block list check silently passing on error; fix `parseInt` NaN not handled correctly; add error isolation to scheduled cleanup tasks; propagate forwarding errors to callers
+
 ## v1.6.0(main)
 
 ### Features

@@ -59,7 +59,7 @@ export const auto_reply = async (message: ForwardableEmailMessage, env: Bindings
                 }
             }
         } catch (error) {
-            console.log("reply email error", error);
+            console.error("auto reply email error:", error);
         }
     }
 }

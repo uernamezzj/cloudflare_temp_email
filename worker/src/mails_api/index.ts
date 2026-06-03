@@ -150,7 +150,8 @@ api.post('/api/new_address', async (c) => {
             return c.text(`Name[${name}]is blocked`, 400)
         }
     } catch (error) {
-        console.error(error);
+        console.error("Failed to check address block list:", error);
+        return c.text(msgs.OperationFailedMsg, 500)
     }
     try {
         const addressPrefix = await getAddressPrefix(c);

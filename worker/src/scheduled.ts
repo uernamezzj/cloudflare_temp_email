@@ -16,54 +16,38 @@ export async function scheduled(event: ScheduledEvent, env: Bindings, ctx: any) 
         return;
     }
     console.log("autoCleanupSetting:", JSON.stringify(autoCleanupSetting));
+    const cleanupTasks: { type: string; days: number | undefined }[] = [];
     if (autoCleanupSetting.enableMailsAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "mails",
-            autoCleanupSetting.cleanMailsDays
-        );
+        cleanupTasks.push({ type: "mails", days: autoCleanupSetting.cleanMailsDays });
     }
     if (autoCleanupSetting.enableUnknowMailsAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "mails_unknow",
-            autoCleanupSetting.cleanUnknowMailsDays
-        );
+        cleanupTasks.push({ type: "mails_unknow", days: autoCleanupSetting.cleanUnknowMailsDays });
     }
     if (autoCleanupSetting.enableSendBoxAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "sendbox",
-            autoCleanupSetting.cleanSendBoxDays
-        );
+        cleanupTasks.push({ type: "sendbox", days: autoCleanupSetting.cleanSendBoxDays });
     }
     if (autoCleanupSetting.enableInactiveAddressAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "inactiveAddress",
-            autoCleanupSetting.cleanInactiveAddressDays
-        );
+        cleanupTasks.push({ type: "inactiveAddress", days: autoCleanupSetting.cleanInactiveAddressDays });
     }
     if (autoCleanupSetting.enableAddressAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "addressCreated",
-            autoCleanupSetting.cleanAddressDays
-        );
+        cleanupTasks.push({ type: "addressCreated", days: autoCleanupSetting.cleanAddressDays });
     }
     if (autoCleanupSetting.enableUnboundAddressAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "unboundAddress",
-            autoCleanupSetting.cleanUnboundAddressDays
-        );
+        cleanupTasks.push({ type: "unboundAddress", days: autoCleanupSetting.cleanUnboundAddressDays });
     }
     if (autoCleanupSetting.enableEmptyAddressAutoCleanup) {
-        await cleanup(
-            { env: env, } as Context<HonoCustomType>,
-            "emptyAddress",
-            autoCleanupSetting.cleanEmptyAddressDays
-        );
+        cleanupTasks.push({ type: "emptyAddress", days: autoCleanupSetting.cleanEmptyAddressDays });
+    }
+    for (const task of cleanupTasks) {
+        try {
+            await cleanup(
+                { env: env, } as Context<HonoCustomType>,
+                task.type,
+                task.days
+            );
+        } catch (error) {
+            console.error(`Scheduled cleanup [${task.type}] failed:`, error);
+        }
     }
     // Execute custom SQL cleanup tasks
     if (autoCleanupSetting.customSqlCleanupList && autoCleanupSetting.customSqlCleanupList.length > 0) {

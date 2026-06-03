@@ -100,11 +100,12 @@ export const getIntValue = (
         return value;
     }
     if (typeof value === "string") {
-        try {
-            return parseInt(value);
-        } catch (e) {
+        const parsed = parseInt(value, 10);
+        if (isNaN(parsed)) {
             console.error(`Failed to parse int value: ${value}`);
+            return defaultValue;
         }
+        return parsed;
     }
     return defaultValue;
 }

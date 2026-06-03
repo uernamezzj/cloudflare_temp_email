@@ -36,6 +36,7 @@ export default {
                 }
             } catch (e) {
                 console.error("Failed to check user email regex", e);
+                return c.text(`${msgs.UserEmailNotMatchRegexMsg}: invalid regex /${settings.emailCheckRegex}/`, 400)
             }
         }
         if (!settings.verifyMailSender) {
@@ -111,6 +112,7 @@ export default {
                 }
             } catch (e) {
                 console.error("Failed to check user email regex", e);
+                return c.text(`${msgs.UserEmailNotMatchRegexMsg}: invalid regex /${settings.emailCheckRegex}/`, 400)
             }
         }
         // check code

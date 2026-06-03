@@ -239,7 +239,8 @@ app.use('/admin/*', async (c, next) => {
 			await next();
 			return;
 		} catch (e) {
-			console.error(e);
+			console.error("Admin user access token verification failed:", e);
+			return c.text(msgs.UserAcceesTokenExpiredMsg, 401);
 		}
 	}
 
