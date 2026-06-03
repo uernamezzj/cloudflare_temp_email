@@ -356,6 +356,24 @@ export const hashPassword = async (password: string): Promise<string> => {
     return hashArray.map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+export const timingSafeEqual = (a: string, b: string): boolean => {
+    if (a.length !== b.length) {
+        // Compare against self to keep constant time even on length mismatch
+        b = a;
+    }
+    const encoder = new TextEncoder();
+    const bufA = encoder.encode(a);
+    const bufB = encoder.encode(b);
+    if (bufA.byteLength !== bufB.byteLength) {
+        return false;
+    }
+    let result = 0;
+    for (let i = 0; i < bufA.byteLength; i++) {
+        result |= bufA[i] ^ bufB[i];
+    }
+    return result === 0 && a.length === b.length;
+}
+
 export const getMaxAddressCount = async (
     c: Context<HonoCustomType>,
     userRole: string | null | undefined,
