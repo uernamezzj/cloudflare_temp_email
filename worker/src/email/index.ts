@@ -116,10 +116,16 @@ async function email(message: ForwardableEmailMessage, env: Bindings, ctx: Execu
     }
     catch (error) {
         console.error("save email error", error);
+        message.setReject(`Failed to save email: ${(error as Error).message}`);
+        return;
     }
 
     // forward email
-    await forwardEmail(message, env);
+    try {
+        await forwardEmail(message, env);
+    } catch (error) {
+        console.error("forward email error", error);
+    }
 
     // send email to telegram
     try {
@@ -156,10 +162,18 @@ async function email(message: ForwardableEmailMessage, env: Bindings, ctx: Execu
     }
 
     // auto reply email
-    await auto_reply(message, env);
+    try {
+        await auto_reply(message, env);
+    } catch (error) {
+        console.error("auto reply email error", error);
+    }
 
     // AI email content extraction
-    await extractEmailInfo(parsedEmailContext, env, message_id, message.to);
+    try {
+        await extractEmailInfo(parsedEmailContext, env, message_id, message.to);
+    } catch (error) {
+        console.error("AI email extraction error", error);
+    }
 }
 
 export { email }

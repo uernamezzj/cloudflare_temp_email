@@ -22,7 +22,7 @@ export default {
                 })) || []
             );
         } catch (e) {
-            console.error("Failed to get oauth2 settings", e);
+            console.error("Failed to get oauth2 settings, returning empty list:", e);
         }
         return c.json({
             enable: settings.enable,

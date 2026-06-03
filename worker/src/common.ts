@@ -455,7 +455,8 @@ const checkNameBlockList = async (
         const value = await getJsonSetting(c, CONSTANTS.ADDRESS_BLOCK_LIST_KEY);
         blockList.push(...(value || []));
     } catch (error) {
-        console.error(error);
+        console.error("Failed to fetch address block list:", error);
+        throw new Error("Failed to check address block list");
     }
     if (blockList.some((item) => name.includes(item))) {
         throw new Error(`Name[${name}]is blocked`);

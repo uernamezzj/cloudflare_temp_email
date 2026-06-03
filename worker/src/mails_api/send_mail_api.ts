@@ -244,7 +244,7 @@ export const sendMail = async (
                 console.warn(`Failed to update balance for ${address}`);
             }
         } catch (e) {
-            console.warn(`Failed to update balance for ${address}`);
+            console.warn(`Failed to update balance for ${address}:`, (e as Error).message);
         }
     }
     // update address updated_at
@@ -265,7 +265,7 @@ export const sendMail = async (
             console.warn(`Failed to save to sendbox for ${address}`);
         }
     } catch (e) {
-        console.warn(`Failed to save to sendbox for ${address}`);
+        console.warn(`Failed to save to sendbox for ${address}:`, (e as Error).message);
     }
 }
 
