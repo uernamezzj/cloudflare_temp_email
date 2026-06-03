@@ -28,11 +28,16 @@ const API_PATHS = [
 
 const app = new Hono<HonoCustomType>()
 //cors
-app.use('/*', cors());
+app.use('/*', cors({
+	origin: (origin) => origin || '*',
+	allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+	allowHeaders: ['Content-Type', 'Authorization', 'x-custom-auth', 'x-admin-auth', 'x-user-token', 'x-user-access-token', 'x-lang'],
+	maxAge: 86400,
+}));
 // error handler
 app.onError((err, c) => {
 	console.error(err)
-	return c.text(`${err.name} ${err.message}`, 500)
+	return c.text('Internal Server Error', 500)
 })
 // global middlewares
 app.use('/*', async (c, next) => {

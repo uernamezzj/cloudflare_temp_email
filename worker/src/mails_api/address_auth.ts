@@ -1,6 +1,6 @@
 import { Context } from 'hono';
 import i18n from '../i18n';
-import utils, { getBooleanValue, hashPassword, checkCfTurnstile } from '../utils';
+import utils, { getBooleanValue, hashPassword, checkCfTurnstile, timingSafeEqual } from '../utils';
 import { Jwt } from 'hono/utils/jwt';
 
 export default {
@@ -68,7 +68,7 @@ export default {
         }
 
         // 验证密码
-        if (address.password !== password) {
+        if (!timingSafeEqual(String(address.password), password)) {
             return c.text(msgs.InvalidEmailOrPasswordMsg, 401);
         }
 
