@@ -90,17 +90,12 @@ async function saveIpBlacklistSettings(c: Context<HonoCustomType>): Promise<Resp
 
     // Sanitize patterns (trim and remove empty strings)
     // Both regex and plain strings are allowed
-    const sanitizedBlacklist = settings.blacklist
-        .map(pattern => pattern.trim())
-        .filter(pattern => pattern.length > 0);
+    const sanitizeStringList = (list: string[]): string[] =>
+        list.map(s => s.trim()).filter(s => s.length > 0);
 
-    const sanitizedAsnBlacklist = settings.asnBlacklist
-        .map(pattern => pattern.trim())
-        .filter(pattern => pattern.length > 0);
-
-    const sanitizedFingerprintBlacklist = settings.fingerprintBlacklist
-        .map(pattern => pattern.trim())
-        .filter(pattern => pattern.length > 0);
+    const sanitizedBlacklist = sanitizeStringList(settings.blacklist);
+    const sanitizedAsnBlacklist = sanitizeStringList(settings.asnBlacklist);
+    const sanitizedFingerprintBlacklist = sanitizeStringList(settings.fingerprintBlacklist);
 
     const sanitizedWhitelist: string[] = [];
     for (const pattern of settings.whitelist) {

@@ -109,22 +109,39 @@ export const getIntValue = (
     return defaultValue;
 }
 
+/**
+ * Parse an env variable that may be a JSON-serialised array or already an array.
+ * Returns `[]` when the value is absent / unparseable.
+ */
+const parseEnvArray = <T = string>(
+    value: string | T[] | undefined | null,
+    label = "value"
+): T[] => {
+    if (!value) return [];
+    if (Array.isArray(value)) return value;
+    try {
+        return JSON.parse(value) as T[];
+    } catch (e) {
+        console.error(`Failed to parse ${label}`, e);
+        return [];
+    }
+}
+
+/**
+ * Like `parseEnvArray` but also trims and removes empty strings.
+ */
+const parseEnvStringList = (
+    value: string | string[] | undefined | null,
+    label = "value"
+): string[] => {
+    return parseEnvArray<string>(value, label)
+        .filter((item) => item.length > 0);
+}
+
 export const getStringArray = (
     value: string | string[] | undefined | null
 ): string[] => {
-    if (!value) {
-        return [];
-    }
-    // check if value is an array, if not use json.parse
-    if (!Array.isArray(value)) {
-        try {
-            return JSON.parse(value);
-        } catch (e) {
-            console.error("Failed to parse value", e);
-            return [];
-        }
-    }
-    return value;
+    return parseEnvArray<string>(value);
 }
 
 export const getDefaultDomains = (c: Context<HonoCustomType>): string[] => {
@@ -136,19 +153,7 @@ export const getDefaultDomains = (c: Context<HonoCustomType>): string[] => {
 }
 
 export const getDomains = (c: Context<HonoCustomType>): string[] => {
-    if (!c.env.DOMAINS) {
-        return [];
-    }
-    // check if DOMAINS is an array, if not use json.parse
-    if (!Array.isArray(c.env.DOMAINS)) {
-        try {
-            return JSON.parse(c.env.DOMAINS);
-        } catch (e) {
-            console.error("Failed to parse DOMAINS", e);
-            return [];
-        }
-    }
-    return c.env.DOMAINS;
+    return parseEnvArray<string>(c.env.DOMAINS, "DOMAINS");
 }
 
 export const getRandomSubdomainDomains = (c: Context<HonoCustomType>): string[] => {
@@ -159,69 +164,19 @@ export const getRandomSubdomainDomains = (c: Context<HonoCustomType>): string[] 
 }
 
 export const getUserRoles = (c: Context<HonoCustomType>): UserRole[] => {
-    if (!c.env.USER_ROLES) {
-        return [];
-    }
-    // check if USER_ROLES is an array, if not use json.parse
-    if (!Array.isArray(c.env.USER_ROLES)) {
-        try {
-            return JSON.parse(c.env.USER_ROLES);
-        } catch (e) {
-            console.error("Failed to parse USER_ROLES", e);
-            return [];
-        }
-    }
-    return c.env.USER_ROLES;
+    return parseEnvArray<UserRole>(c.env.USER_ROLES, "USER_ROLES");
 }
 
 export const getAnotherWorkerList = (c: Context<HonoCustomType>): AnotherWorker[] => {
-    if (!c.env.ANOTHER_WORKER_LIST) {
-        return [];
-    }
-    // check if ANOTHER_WORKER_LIST is an array, if not use json.parse
-    if (!Array.isArray(c.env.ANOTHER_WORKER_LIST)) {
-        try {
-            return JSON.parse(c.env.ANOTHER_WORKER_LIST);
-        } catch (e) {
-            console.error("Failed to parse ANOTHER_WORKER_LIST", e);
-            return [];
-        }
-    }
-    return c.env.ANOTHER_WORKER_LIST;
+    return parseEnvArray<AnotherWorker>(c.env.ANOTHER_WORKER_LIST, "ANOTHER_WORKER_LIST");
 }
 
 export const getPasswords = (c: Context<HonoCustomType>): string[] => {
-    if (!c.env.PASSWORDS) {
-        return [];
-    }
-    // check if PASSWORDS is an array, if not use json.parse
-    if (!Array.isArray(c.env.PASSWORDS)) {
-        try {
-            const res = JSON.parse(c.env.PASSWORDS) as string[];
-            return res.filter((item) => item.length > 0);
-        } catch (e) {
-            console.error("Failed to parse PASSWORDS", e);
-            return [];
-        }
-    }
-    return c.env.PASSWORDS.filter((item) => item.length > 0);
+    return parseEnvStringList(c.env.PASSWORDS, "PASSWORDS");
 }
 
 export const getAdminPasswords = (c: Context<HonoCustomType>): string[] => {
-    if (!c.env.ADMIN_PASSWORDS) {
-        return [];
-    }
-    // check if ADMIN_PASSWORDS is an array, if not use json.parse
-    if (!Array.isArray(c.env.ADMIN_PASSWORDS)) {
-        try {
-            const res = JSON.parse(c.env.ADMIN_PASSWORDS) as string[];
-            return res.filter((item) => item.length > 0);
-        } catch (e) {
-            console.error("Failed to parse ADMIN_PASSWORDS", e);
-            return [];
-        }
-    }
-    return c.env.ADMIN_PASSWORDS.filter((item) => item.length > 0);
+    return parseEnvStringList(c.env.ADMIN_PASSWORDS, "ADMIN_PASSWORDS");
 }
 
 export const checkIsAdmin = (c: Context<HonoCustomType>): boolean => {
@@ -232,20 +187,7 @@ export const checkIsAdmin = (c: Context<HonoCustomType>): boolean => {
 }
 
 export const getEnvStringList = (value: string | string[] | undefined): string[] => {
-    if (!value) {
-        return [];
-    }
-    // check if is an array, if not use json.parse
-    if (!Array.isArray(value)) {
-        try {
-            const res = JSON.parse(value) as string[];
-            return res.filter((item) => item.length > 0);
-        } catch (e) {
-            console.error("Failed to parse ADMIN_PASSWORDS", e);
-            return [];
-        }
-    }
-    return value.filter((item) => item.length > 0);
+    return parseEnvStringList(value);
 }
 
 export const sendAdminInternalMail = async (

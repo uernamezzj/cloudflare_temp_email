@@ -446,7 +446,7 @@ export const newAddress = async (
     throw new Error(msgs.FailedCreateAddressMsg)
 }
 
-const checkNameBlockList = async (
+export const checkNameBlockList = async (
     c: Context<HonoCustomType>, name: string
 ): Promise<void> => {
     // check name block list
@@ -605,27 +605,32 @@ export const deleteAddressWithData = async (
     return true;
 }
 
-export const handleListQuery = async (
-    c: Context<HonoCustomType>,
-    query: string, countQuery: string, params: string[],
+const parsePagination = (
     limit: string | number | undefined | null,
     offset: string | number | undefined | null,
-    /** Must be pre-validated (e.g. whitelist), NOT raw user input. Interpolated directly into SQL. */
-    orderBy?: string
-): Promise<Response> => {
+): { limit: number; offset: number } => {
+    return {
+        limit: typeof limit === "string" ? parseInt(limit) : (limit ?? 0),
+        offset: typeof offset === "string" ? parseInt(offset) : (offset ?? -1),
+    };
+}
+
+const validatePagination = (
+    c: Context<HonoCustomType>,
+    limit: number, offset: number
+): Response | null => {
     const msgs = i18n.getMessagesbyContext(c);
-    if (typeof limit === "string") {
-        limit = parseInt(limit);
-    }
-    if (typeof offset === "string") {
-        offset = parseInt(offset);
-    }
-    if (!limit || limit < 0 || limit > 100) {
-        return c.text(msgs.InvalidLimitMsg, 400)
-    }
-    if (offset == null || offset == undefined || offset < 0) {
-        return c.text(msgs.InvalidOffsetMsg, 400)
-    }
+    if (!limit || limit < 0 || limit > 100) return c.text(msgs.InvalidLimitMsg, 400);
+    if (offset == null || offset == undefined || offset < 0) return c.text(msgs.InvalidOffsetMsg, 400);
+    return null;
+}
+
+const executeListQuery = async (
+    c: Context<HonoCustomType>,
+    query: string, countQuery: string, params: string[],
+    limit: number, offset: number,
+    orderBy?: string
+): Promise<{ results: Record<string, unknown>[]; count: unknown }> => {
     const orderClause = orderBy || 'id desc';
     const resultsQuery = `${query} order by ${orderClause} limit ? offset ?`;
     const { results } = await c.env.DB.prepare(resultsQuery).bind(
@@ -634,6 +639,21 @@ export const handleListQuery = async (
     const count = offset == 0 ? await c.env.DB.prepare(
         countQuery
     ).bind(...params).first("count") : 0;
+    return { results, count };
+}
+
+export const handleListQuery = async (
+    c: Context<HonoCustomType>,
+    query: string, countQuery: string, params: string[],
+    limit: string | number | undefined | null,
+    offset: string | number | undefined | null,
+    /** Must be pre-validated (e.g. whitelist), NOT raw user input. Interpolated directly into SQL. */
+    orderBy?: string
+): Promise<Response> => {
+    const p = parsePagination(limit, offset);
+    const error = validatePagination(c, p.limit, p.offset);
+    if (error) return error;
+    const { results, count } = await executeListQuery(c, query, countQuery, params, p.limit, p.offset, orderBy);
     return c.json({ results, count });
 }
 
@@ -648,20 +668,11 @@ export const handleMailListQuery = async (
     orderBy?: string
 ): Promise<Response> => {
     const { resolveRawEmailList } = await import('./gzip');
-    const msgs = i18n.getMessagesbyContext(c);
-    if (typeof limit === "string") limit = parseInt(limit);
-    if (typeof offset === "string") offset = parseInt(offset);
-    if (!limit || limit < 0 || limit > 100) return c.text(msgs.InvalidLimitMsg, 400);
-    if (offset == null || offset == undefined || offset < 0) return c.text(msgs.InvalidOffsetMsg, 400);
-    const orderClause = orderBy || 'id desc';
-    const resultsQuery = `${query} order by ${orderClause} limit ? offset ?`;
-    const { results } = await c.env.DB.prepare(resultsQuery).bind(
-        ...params, limit, offset
-    ).all();
+    const p = parsePagination(limit, offset);
+    const error = validatePagination(c, p.limit, p.offset);
+    if (error) return error;
+    const { results, count } = await executeListQuery(c, query, countQuery, params, p.limit, p.offset, orderBy);
     const resolvedResults = await resolveRawEmailList(results);
-    const count = offset == 0 ? await c.env.DB.prepare(
-        countQuery
-    ).bind(...params).first("count") : 0;
     return c.json({ results: resolvedResults, count });
 }
 
@@ -840,6 +851,38 @@ export async function triggerWebhook(
             console.error(res.message);
         }
     }
+}
+
+/**
+ * Shared helper for testing webhook settings.
+ * Both admin-level and per-address webhook test endpoints use the same flow.
+ */
+export const testWebhookWithMail = async (
+    c: Context<HonoCustomType>,
+    settings: WebhookSettings,
+    addressFilter?: string
+): Promise<{ success: boolean, message?: string }> => {
+    const { resolveRawEmail } = await import('./gzip');
+    const query = addressFilter
+        ? `SELECT * FROM raw_mails WHERE address = ? ORDER BY RANDOM() LIMIT 1`
+        : `SELECT * FROM raw_mails ORDER BY RANDOM() LIMIT 1`;
+    const mailRow = addressFilter
+        ? await c.env.DB.prepare(query).bind(addressFilter).first<import('./models').RawMailRow>()
+        : await c.env.DB.prepare(query).first<import('./models').RawMailRow>();
+    const mailId = mailRow?.id;
+    const raw = mailRow ? await resolveRawEmail(mailRow) : "";
+    const parsedEmailContext: ParsedEmailContext = { rawEmail: raw };
+    const parsedEmail = await commonParseMail(parsedEmailContext);
+    return await sendWebhook(settings, {
+        id: mailId || "0",
+        url: c.env.FRONTEND_URL ? `${c.env.FRONTEND_URL}?mail_id=${mailId}` : "",
+        from: parsedEmail?.sender || "test@test.com",
+        to: addressFilter || "admin@test.com",
+        subject: parsedEmail?.subject || "test subject",
+        raw: raw || "test raw email",
+        parsedText: parsedEmail?.text || "test parsed text",
+        parsedHtml: parsedEmail?.html || "test parsed html"
+    });
 }
 
 export async function triggerAnotherWorker(

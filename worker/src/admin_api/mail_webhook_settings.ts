@@ -1,8 +1,7 @@
 import { Context } from "hono";
 import { CONSTANTS } from "../constants";
-import { WebhookSettings, RawMailRow } from "../models";
-import { commonParseMail, sendWebhook } from "../common";
-import { resolveRawEmail } from "../gzip";
+import { WebhookSettings } from "../models";
+import { testWebhookWithMail } from "../common";
 
 async function getWebhookSettings(c: Context<HonoCustomType>): Promise<Response> {
     const settings = await c.env.KV.get<WebhookSettings>(
@@ -21,24 +20,7 @@ async function saveWebhookSettings(c: Context<HonoCustomType>): Promise<Response
 
 async function testWebhookSettings(c: Context<HonoCustomType>): Promise<Response> {
     const settings = await c.req.json<WebhookSettings>();
-    // random raw email
-    const mailRow = await c.env.DB.prepare(
-        `SELECT * FROM raw_mails ORDER BY RANDOM() LIMIT 1`
-    ).first<RawMailRow>();
-    const mailId = mailRow?.id;
-    const raw = mailRow ? await resolveRawEmail(mailRow) : "";
-    const parsedEmailContext: ParsedEmailContext = { rawEmail: raw };
-    const parsedEmail = await commonParseMail(parsedEmailContext);
-    const res = await sendWebhook(settings, {
-        id: mailId || "0",
-        url: c.env.FRONTEND_URL ? `${c.env.FRONTEND_URL}?mail_id=${mailId}` : "",
-        from: parsedEmail?.sender || "test@test.com",
-        to: "admin@test.com",
-        subject: parsedEmail?.subject || "test subject",
-        raw: raw || "test raw email",
-        parsedText: parsedEmail?.text || "test parsed text",
-        parsedHtml: parsedEmail?.html || "test parsed html"
-    });
+    const res = await testWebhookWithMail(c, settings);
     if (!res.success) {
         return c.text(res.message || "send webhook error", 400);
     }
